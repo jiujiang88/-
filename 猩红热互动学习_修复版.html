@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>猩红热互动学习图 - 医学笔记</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 560px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 26px; color: #2c3e50; margin-bottom: 6px; }
+    .header p { font-size: 13px; color: #7f8c8d; }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    
+    /* ===== 互动区域左右分栏 ===== */
+    .interactive-area {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    
+    /* 人物SVG - 居中放大 */
+    .svg-section {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 10px;
+    }
+    .svg-section svg {
+      width: 400px;
+      height: auto;
+      display: block;
+    }
+    
+    /* 引线 */
+    .guide-line {
+      stroke: #3498db;
+      stroke-width: 2.5;
+      fill: none;
+      stroke-linecap: round;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .guide-line.active { opacity: 1; }
+    .guide-dot {
+      fill: #3498db;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .guide-dot.active { opacity: 1; }
+    
+    /* ===== 症状圆点 ===== */
+    .marker {
+      cursor: pointer;
+    }
+    .marker .marker-circle {
+      transition: transform 0.15s, filter 0.15s;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+    /* 悬停闪一下动画 */
+    @keyframes pulse-once {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.35); filter: drop-shadow(0 0 8px currentColor); }
+      100% { transform: scale(1); }
+    }
+    .marker:hover .marker-circle {
+      animation: pulse-once 0.35s ease-out;
+    }
+    
+    /* ===== 右侧弹窗 ===== */
+    .info-panel {
+      flex: 1;
+      min-width: 0;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 14px;
+      border: 1px solid #e2e8f0;
+      align-self: flex-start;
+      max-width: 220px;
+      margin-left: 4px;
+    }
+    .info-panel-header {
+      font-size: 12px;
+      color: #999;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #ddd;
+    }
+    .info-panel.active .info-panel-header {
+      display: none;
+    }
+    
+    .info-popup {
+      display: none;
+    }
+    .info-panel.active .info-popup { display: block; }
+    .info-panel.default-tip { display: block; }
+    .info-panel.active .default-tip { display: none; }
+    
+    .popup-title {
+      font-weight: 600;
+      font-size: 13px;
+      color: #2c3e50;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .popup-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .popup-content {
+      font-size: 11px;
+      color: #555;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+    .popup-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 9px;
+      font-weight: 500;
+    }
+    
+    /* 默认提示 */
+    .default-tip {
+      text-align: center;
+      padding: 20px 10px;
+    }
+    .default-tip .tip-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    .default-tip p {
+      font-size: 11px;
+      color: #888;
+      line-height: 1.4;
+    }
+    
+    /* 提示文字 */
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: #999;
+      margin-top: 12px;
+    }
+    
+    /* 记忆口诀 */
+    .memory-card {
+      background: #fff8f5;
+      border-left: 3px solid #e74c3c;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
+    .memory-card h3 {
+      font-size: 11px;
+      color: #e74c3c;
+      margin-bottom: 6px;
+    }
+    .memory-card p {
+      font-size: 11px;
+      color: #2c3e50;
+      line-height: 1.6;
+    }
+    .memory-card span { color: #e74c3c; font-weight: 600; }
+    
+    /* 症状网格 */
+    .symptoms-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .symptom-card {
+      background: white;
+      border: 1px solid #e8e8e8;
+      border-radius: 6px;
+      padding: 6px 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .symptom-card:hover {
+      border-color: #3498db;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(52, 152, 219, 0.12);
+    }
+    .symptom-card.active {
+      border-color: #3498db;
+      background: #f0f7ff;
+    }
+    .symptom-header { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+    .symptom-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .symptom-title { font-weight: 600; font-size: 10px; color: #2c3e50; }
+    .symptom-desc { font-size: 9px; color: #7f8c8d; line-height: 1.2; }
+    .footer { text-align: center; margin-top: 16px; font-size: 11px; color: #95a5a6; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>猩红热</h1>
+      <p>点击身体各部位的彩色圆点查看详情 - 医学学习笔记</p>
+    </div>
+
+    <div class="card">
+      <div class="interactive-area">
+        <!-- 左侧：人物SVG -->
+        <div class="svg-section">
+          <svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg">
+            <title>猩红热互动学习图</title>
+            
+            <!-- 头部整体（跟随鼠标轻微移动） -->
+            <g id="head">
+            <!-- 头发 -->
+            <path d="M140 85 Q145 45 175 40 Q200 35 225 40 Q255 45 260 85 Q255 65 230 60 Q200 55 170 60 Q145 65 140 85" fill="#E8A84A"/>
+            <circle cx="155" cy="60" r="14" fill="#E8A84A"/>
+            <circle cx="245" cy="60" r="14" fill="#E8A84A"/>
+            
+            <!-- 头部 -->
+            <ellipse cx="200" cy="115" rx="55" ry="52" fill="#F5D0C5"/>
+            
+            <!-- 耳朵 -->
+            <ellipse cx="143" cy="115" rx="8" ry="13" fill="#F5D0C5"/>
+            <ellipse cx="143" cy="115" rx="4" ry="7" fill="#E8B4A8"/>
+            <ellipse cx="257" cy="115" rx="8" ry="13" fill="#F5D0C5"/>
+            <ellipse cx="257" cy="115" rx="4" ry="7" fill="#E8B4A8"/>
+            
+            <!-- 眼睛 -->
+            <g id="eyes">
+              <ellipse cx="178" cy="110" rx="13" ry="14" fill="white"/>
+              <ellipse cx="222" cy="110" rx="13" ry="14" fill="white"/>
+              <circle id="leftPupil" cx="178" cy="110" r="6" fill="#2C2C2A"/>
+              <circle id="rightPupil" cx="222" cy="110" r="6" fill="#2C2C2A"/>
+              <circle id="leftHighlight" cx="180" cy="108" r="2" fill="white" opacity="0.8"/>
+              <circle id="rightHighlight" cx="224" cy="108" r="2" fill="white" opacity="0.8"/>
+            </g>
+            
+            <!-- 眉毛 -->
+            <path d="M163 92 Q175 88 187 92" stroke="#C4946A" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M213 92 Q225 88 237 92" stroke="#C4946A" stroke-width="2" fill="none" stroke-linecap="round"/>
+            
+            <!-- 鼻子 -->
+            <ellipse cx="200" cy="128" rx="4" ry="3" fill="#E8B4A8"/>
+            
+            <!-- 嘴巴 -->
+            <ellipse cx="200" cy="150" rx="18" ry="13" fill="#E07070"/>
+            <ellipse cx="200" cy="150" rx="12" ry="8" fill="#C05050"/>
+            <ellipse cx="200" cy="155" rx="8" ry="5" fill="#E88888"/>
+            
+            <!-- 脸颊红晕 -->
+            <ellipse cx="152" cy="130" rx="12" ry="10" fill="#F5A0A0" opacity="0.5"/>
+            <ellipse cx="248" cy="130" rx="12" ry="10" fill="#F5A0A0" opacity="0.5"/>
+            </g>
+            
+            <!-- 颈部 -->
+            <rect x="188" y="162" width="24" height="18" rx="4" fill="#F5D0C5"/>
+            
+            <!-- 身体 -->
+            <path d="M145 175 Q140 235 145 290 L255 290 Q260 235 255 175 Z" fill="#5DADE2"/>
+            <path d="M145 175 L140 192 L162 184 L184 192 L200 184 L216 192 L238 184 L260 192 L255 175 Q200 195 145 175 Z" fill="white"/>
+            
+            <!-- 皮疹 -->
+            <g fill="#E07070" opacity="0.6">
+              <circle cx="165" cy="220" r="2"/><circle cx="180" cy="240" r="1.5"/>
+              <circle cx="210" cy="225" r="2"/><circle cx="235" cy="245" r="1.5"/>
+              <circle cx="175" cy="265" r="2"/><circle cx="225" cy="270" r="1.5"/>
+            </g>
+            
+            <!-- 手臂 -->
+            <path d="M143 190 Q120 225 125 270" stroke="#F5D0C5" stroke-width="16" fill="none" stroke-linecap="round"/>
+            <path d="M257 190 Q280 225 275 270" stroke="#F5D0C5" stroke-width="16" fill="none" stroke-linecap="round"/>
+            <circle cx="125" cy="277" r="10" fill="#F5D0C5"/>
+            <circle cx="275" cy="277" r="10" fill="#F5D0C5"/>
+            <g fill="#E07070" opacity="0.6">
+              <circle cx="133" cy="240" r="1.5"/><circle cx="267" cy="240" r="1.5"/>
+              <circle cx="128" cy="260" r="2"/><circle cx="272" cy="260" r="2"/>
+            </g>
+            
+            <!-- 腿 -->
+            <path d="M158 290 Q152 345 162 385" stroke="#F5D0C5" stroke-width="18" fill="none" stroke-linecap="round"/>
+            <path d="M242 290 Q248 345 238 385" stroke="#F5D0C5" stroke-width="18" fill="none" stroke-linecap="round"/>
+            <ellipse cx="162" cy="398" rx="17" ry="12" fill="#F5D0C5"/>
+            <ellipse cx="238" cy="398" rx="17" ry="12" fill="#F5D0C5"/>
+            <g fill="#E07070" opacity="0.6">
+              <circle cx="155" cy="340" r="2"/><circle cx="245" cy="340" r="2"/>
+              <circle cx="160" cy="370" r="1.5"/><circle cx="240" cy="370" r="1.5"/>
+              <circle cx="158" cy="395" r="2"/><circle cx="242" cy="395" r="2"/>
+            </g>
+            
+            <!-- ========== 8个症状圆点 ========== -->
+            <!-- 1. 发热 - 橙色(头顶) -->
+            <g class="marker" data-part="fever">
+              <circle class="marker-circle" cx="200" cy="55" r="7" fill="#D85A30" stroke="white" stroke-width="1.5"/>
+              <text x="200" y="58" text-anchor="middle" fill="white" font-size="8" font-weight="bold" pointer-events="none">1</text>
+            </g>
+            <!-- 2. 咽痛 - 紫色(喉部) -->
+            <g class="marker" data-part="sore-throat">
+              <circle class="marker-circle" cx="200" cy="168" r="6" fill="#534AB7" stroke="white" stroke-width="1.5"/>
+              <text x="200" y="171" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">2</text>
+            </g>
+            <!-- 3. 草莓舌 - 绿色(舌头) -->
+            <g class="marker" data-part="strawberry-tongue">
+              <circle class="marker-circle" cx="200" cy="148" r="6" fill="#1D9E75" stroke="white" stroke-width="1.5"/>
+              <text x="200" y="151" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">3</text>
+            </g>
+            <!-- 4. 口周苍白 - 深橙(口周) -->
+            <g class="marker" data-part="pallor">
+              <circle class="marker-circle" cx="220" cy="148" r="6" fill="#E88040" stroke="white" stroke-width="1.5"/>
+              <text x="220" y="151" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">4</text>
+            </g>
+            <!-- 5. 全身皮疹 - 粉色(躯干) -->
+            <g class="marker" data-part="body-rash">
+              <circle class="marker-circle" cx="200" cy="235" r="7" fill="#D4537E" stroke="white" stroke-width="1.5"/>
+              <text x="200" y="238" text-anchor="middle" fill="white" font-size="8" font-weight="bold" pointer-events="none">5</text>
+            </g>
+            <!-- 6. 帕氏线 - 深橙(腋下/手臂褶皱处) -->
+            <g class="marker" data-part="pastia">
+              <circle class="marker-circle" cx="128" cy="220" r="6" fill="#E88040" stroke="white" stroke-width="1.5"/>
+              <text x="128" y="223" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">6</text>
+            </g>
+            <!-- 7. 瘙痒 - 金色(手臂) -->
+            <g class="marker" data-part="itching">
+              <circle class="marker-circle" cx="130" cy="250" r="6" fill="#E8A84A" stroke="white" stroke-width="1.5"/>
+              <text x="130" y="253" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">7</text>
+            </g>
+            <!-- 8. 脱皮 - 深绿(脚底/手掌) -->
+            <g class="marker" data-part="desquamation">
+              <circle class="marker-circle" cx="165" cy="400" r="6" fill="#1D9E75" stroke="white" stroke-width="1.5"/>
+              <text x="165" y="403" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">8</text>
+            </g>
+            
+            <!-- 引线（从圆点到右侧） -->
+            <path id="guideLine" class="guide-line" d="M0,0 L0,0"/>
+            <circle id="guideDot" class="guide-dot" r="6"/>
+          </svg>
+        </div>
+        
+        <!-- 右侧：信息面板 -->
+        <div class="info-panel default-tip" id="infoPanel">
+          <div class="default-tip">
+            <div class="tip-icon">👆</div>
+            <p>点击左侧人物身上的<br/>彩色数字圆点<br/>查看症状详情</p>
+          </div>
+          
+          <!-- 详情弹窗 -->
+          <div class="info-popup" id="infoPopup">
+            <div class="popup-title">
+              <span class="dot" id="popup-dot" style="background:#999"></span>
+              <span id="popup-title-text">症状名称</span>
+            </div>
+            <div class="popup-content" id="popup-content">症状详情内容...</div>
+            <span class="popup-tag" id="popup-tag" style="background:#eee;color:#666;">标签</span>
+          </div>
+        </div>
+      </div>
+      
+      <p class="hint">点击图中彩色数字圆点查看详情</p>
+
+      <!-- 记忆口诀 -->
+      <div class="memory-card">
+        <h3>记忆口诀</h3>
+        <p>
+          猩红热 = <span>发热</span> + <span>咽痛</span> + <span>草莓舌</span> + 
+          <span>皮疹</span>（帕氏线）+ 疹退后<span>片状脱皮</span>
+        </p>
+      </div>
+
+      <!-- 症状列表 -->
+      <div class="symptoms-grid">
+        <div class="symptom-card" data-part="fever">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#D85A30"></span><span class="symptom-title">1. 发热</span></div>
+          <p class="symptom-desc">突发高热39-40°C，伴寒战</p>
+        </div>
+        <div class="symptom-card" data-part="sore-throat">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#534AB7"></span><span class="symptom-title">2. 咽痛</span></div>
+          <p class="symptom-desc">咽部充血，扁桃体肿大</p>
+        </div>
+        <div class="symptom-card" data-part="strawberry-tongue">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#1D9E75"></span><span class="symptom-title">3. 草莓舌</span></div>
+          <p class="symptom-desc">舌乳头红肿如草莓</p>
+        </div>
+        <div class="symptom-card" data-part="pallor">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#D85A30"></span><span class="symptom-title">4. 口周苍白</span></div>
+          <p class="symptom-desc">口鼻周围相对发白</p>
+        </div>
+        <div class="symptom-card" data-part="body-rash">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#D4537E"></span><span class="symptom-title">5. 全身皮疹</span></div>
+          <p class="symptom-desc">针尖大小丘疹，砂纸感</p>
+        </div>
+        <div class="symptom-card" data-part="pastia">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#D85A30"></span><span class="symptom-title">6. 帕氏线</span></div>
+          <p class="symptom-desc">皮肤褶皱处紫红色线条</p>
+        </div>
+        <div class="symptom-card" data-part="itching">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#E8A84A"></span><span class="symptom-title">7. 瘙痒</span></div>
+          <p class="symptom-desc">皮疹部位明显瘙痒</p>
+        </div>
+        <div class="symptom-card" data-part="desquamation">
+          <div class="symptom-header"><span class="symptom-dot" style="background:#1D9E75"></span><span class="symptom-title">8. 疹退脱皮</span></div>
+          <p class="symptom-desc">手足套样大片脱皮</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>学习笔记无任何医疗建议</p>
+    </div>
+  </div>
+
+  <script>
+    // ===== 症状数据 =====
+    const symptomData = {
+      'fever': {
+        title: '发热',
+        color: '#D85A30',
+        content: '起病急骤，突发高热39-40°C，伴寒战、头痛、全身不适。发热持续3-5天，随皮疹消退逐渐下降。',
+        tag: '全身症状', tagBg: '#FCEBEB', tagColor: '#A32D2D'
+      },
+      'sore-throat': {
+        title: '咽痛 & 扁桃体炎',
+        color: '#534AB7',
+        content: '咽部明显充血疼痛，吞咽加重。扁桃体肿大伴黄白色脓性渗出，颌下淋巴结肿大压痛。',
+        tag: '局部症状', tagBg: '#EEEDFE', tagColor: '#534AB7'
+      },
+      'strawberry-tongue': {
+        title: '草莓舌 / 杨梅舌',
+        color: '#1D9E75',
+        content: '初期"白草莓舌"：舌面白苔，舌乳头红肿突出；后期"红草莓舌"：白苔脱落，舌面光滑肉红。',
+        tag: '特征性体征', tagBg: '#E1F5EE', tagColor: '#0F6E56'
+      },
+      'pallor': {
+        title: '口周苍白圈',
+        color: '#D85A30',
+        content: '猩红热特征性表现！面部充血发红，但口鼻周围充血不明显，显得苍白形成"苍白圈"。',
+        tag: '特征性体征', tagBg: '#FAECE7', tagColor: '#993C1D'
+      },
+      'body-rash': {
+        title: '全身弥漫性皮疹',
+        color: '#D4537E',
+        content: '发热后1-2天出现，从耳后颈部蔓延全身。针尖大小充血性丘疹，弥漫分布，触之有砂纸感，压之褪色。',
+        tag: '皮肤表现', tagBg: '#FBEAF0', tagColor: '#993556'
+      },
+      'pastia': {
+        title: '线状疹（帕氏线）',
+        color: '#D85A30',
+        content: '皮肤褶皱处（腋窝、肘窝、腹股沟）皮疹密集摩擦出血，形成紫红色线条，是猩红热的重要特征！',
+        tag: '特征性体征', tagBg: '#FAECE7', tagColor: '#993C1D'
+      },
+      'itching': {
+        title: '瘙痒',
+        color: '#E8A84A',
+        content: '皮疹部位常伴明显瘙痒感，避免抓挠以防继发感染，保持皮肤清洁干燥可缓解。',
+        tag: '伴随症状', tagBg: '#FAEEDA', tagColor: '#854F0B'
+      },
+      'desquamation': {
+        title: '疹退后脱皮',
+        color: '#1D9E75',
+        content: '2-3天后皮疹消退，病后1周左右全身大片状脱皮，手掌足底为著，呈"手套""袜套"样脱皮。',
+        tag: '恢复期表现', tagBg: '#E1F5EE', tagColor: '#0F6E56'
+      }
+    };
+
+    // ===== 元素引用 =====
+    const svgSection = document.querySelector('.svg-section svg');
+    const infoPanel = document.getElementById('infoPanel');
+    const infoPopup = document.getElementById('infoPopup');
+    const popupDot = document.getElementById('popup-dot');
+    const popupTitleText = document.getElementById('popup-title-text');
+    const popupContent = document.getElementById('popup-content');
+    const popupTag = document.getElementById('popup-tag');
+    const guideLine = document.getElementById('guideLine');
+    const guideDot = document.getElementById('guideDot');
+    const leftPupil = document.getElementById('leftPupil');
+    const rightPupil = document.getElementById('rightPupil');
+    const leftHighlight = document.getElementById('leftHighlight');
+    const rightHighlight = document.getElementById('rightHighlight');
+    
+    const eyeCenterLeft = { x: 178, y: 110 };
+    const eyeCenterRight = { x: 222, y: 110 };
+    const maxMove = 4;
+    
+    let currentPart = null;
+
+    // ===== 眼睛和头部跟随鼠标 =====
+    const head = document.getElementById('head');
+    const headCenterX = 200;
+    const headCenterY = 115;
+    const headMaxMove = 2; // 头部移动幅度（像素）
+    
+    svgSection.addEventListener('mousemove', function(e) {
+      const rect = svgSection.getBoundingClientRect();
+      const mouseX = ((e.clientX - rect.left) / rect.width) * 400;
+      const mouseY = ((e.clientY - rect.top) / rect.height) * 420;
+      
+      // 头部轻微跟随
+      let dxH = mouseX - headCenterX;
+      let dyH = mouseY - headCenterY;
+      let distH = Math.sqrt(dxH * dxH + dyH * dyH);
+      let moveH = Math.min(headMaxMove, distH / 50);
+      if (distH > 0) { dxH = (dxH / distH) * moveH; dyH = (dyH / distH) * moveH; }
+      head.setAttribute('transform', `translate(${dxH}, ${dyH})`);
+      
+      // 眼睛跟随（在头部移动基础上）
+      let dxL = mouseX - eyeCenterLeft.x;
+      let dyL = mouseY - eyeCenterLeft.y;
+      let distL = Math.sqrt(dxL * dxL + dyL * dyL);
+      let moveL = Math.min(maxMove, distL / 20);
+      if (distL > 0) { dxL = (dxL / distL) * moveL; dyL = (dyL / distL) * moveL; }
+      
+      let dxR = mouseX - eyeCenterRight.x;
+      let dyR = mouseY - eyeCenterRight.y;
+      let distR = Math.sqrt(dxR * dxR + dyR * dyR);
+      let moveR = Math.min(maxMove, distR / 20);
+      if (distR > 0) { dxR = (dxR / distR) * moveR; dyR = (dyR / distR) * moveR; }
+      
+      leftPupil.setAttribute('cx', eyeCenterLeft.x + dxL);
+      leftPupil.setAttribute('cy', eyeCenterLeft.y + dyL);
+      rightPupil.setAttribute('cx', eyeCenterRight.x + dxR);
+      rightPupil.setAttribute('cy', eyeCenterRight.y + dyR);
+      leftHighlight.setAttribute('cx', eyeCenterLeft.x + dxL + 2);
+      leftHighlight.setAttribute('cy', eyeCenterLeft.y + dyL - 2);
+      rightHighlight.setAttribute('cx', eyeCenterRight.x + dxR + 2);
+      rightHighlight.setAttribute('cy', eyeCenterRight.y + dyR - 2);
+    });
+
+    // ===== 显示详情 =====
+    function showPopup(part, markerX, markerY) {
+      const data = symptomData[part];
+      if (!data) return;
+      
+      currentPart = part;
+      
+      // 更新内容
+      popupDot.style.background = data.color;
+      popupTitleText.textContent = data.title;
+      popupContent.textContent = data.content;
+      popupTag.textContent = data.tag;
+      popupTag.style.background = data.tagBg;
+      popupTag.style.color = data.tagColor;
+      
+      // 更新卡片高亮
+      document.querySelectorAll('.symptom-card').forEach(c => c.classList.remove('active'));
+      document.querySelector(`.symptom-card[data-part="${part}"]`).classList.add('active');
+      
+      // 切换面板状态
+      infoPanel.classList.remove('default-tip');
+      infoPanel.classList.add('active');
+      
+      // 画引线：从圆点水平延伸到右侧（缩短）
+      const lineEndX = 330;
+      guideLine.setAttribute('data-start-x', markerX);
+      guideLine.setAttribute('data-start-y', markerY);
+      guideLine.setAttribute('data-base-y', markerY);
+      const linePath = `M${markerX},${markerY} L${lineEndX},${markerY}`;
+      guideLine.setAttribute('d', linePath);
+      guideLine.classList.add('active');
+      guideDot.setAttribute('cx', markerX);
+      guideDot.setAttribute('cy', markerY);
+      guideDot.classList.add('active');
+      
+      // 调整注释框垂直位置，使其与圆点对齐
+      infoPanel.style.marginTop = `${Math.max(0, markerY - 60)}px`;
+    }
+    
+    function hidePopup() {
+      infoPanel.classList.remove('active');
+      infoPanel.classList.add('default-tip');
+      guideLine.classList.remove('active');
+      guideDot.classList.remove('active');
+      document.querySelectorAll('.symptom-card').forEach(c => c.classList.remove('active'));
+      currentPart = null;
+    }
+
+    // ===== 圆点点击 =====
+    document.querySelectorAll('.marker').forEach(marker => {
+      marker.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const part = this.getAttribute('data-part');
+        const circle = this.querySelector('circle');
+        const cx = parseFloat(circle.getAttribute('cx'));
+        const cy = parseFloat(circle.getAttribute('cy'));
+        showPopup(part, cx, cy);
+      });
+    });
+
+    // 点击空白处隐藏
+    svgSection.addEventListener('click', function(e) {
+      if (!e.target.closest('.marker')) {
+        hidePopup();
+      }
+    });
+
+    // 症状卡片点击
+    document.querySelectorAll('.symptom-card').forEach(card => {
+      card.addEventListener('click', function() {
+        const part = this.getAttribute('data-part');
+        const marker = document.querySelector(`.marker[data-part="${part}"]`);
+        if (marker) {
+          const circle = marker.querySelector('circle');
+          showPopup(part, parseFloat(circle.getAttribute('cx')), parseFloat(circle.getAttribute('cy')));
+        }
+      });
+    });
+  </script>
+</body>
+</html>
