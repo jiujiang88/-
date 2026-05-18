@@ -701,35 +701,32 @@
 
     let currentPart = null;
 
-    // ===== 眼睛和头部跟随鼠标（桌面端） =====
+    // ===== 眼睛和头部跟随 =====
     const head = document.getElementById('head');
     const headCenterX = 200;
     const headCenterY = 115;
     const headMaxMove = 2;
 
-    svgSection.addEventListener('mousemove', function(e) {
-      if (isMobile()) return; // 移动端不跟踪鼠标
-      const rect = svgSection.getBoundingClientRect();
-      const mouseX = ((e.clientX - rect.left) / rect.width) * 400;
-      const mouseY = ((e.clientY - rect.top) / rect.height) * 420;
-
+    // 公共逻辑：根据 SVG 坐标更新眼睛和头部朝向
+    function updateGaze(svgX, svgY) {
       // 头部轻微跟随
-      let dxH = mouseX - headCenterX;
-      let dyH = mouseY - headCenterY;
+      let dxH = svgX - headCenterX;
+      let dyH = svgY - headCenterY;
       let distH = Math.sqrt(dxH * dxH + dyH * dyH);
       let moveH = Math.min(headMaxMove, distH / 50);
       if (distH > 0) { dxH = (dxH / distH) * moveH; dyH = (dyH / distH) * moveH; }
       head.setAttribute('transform', `translate(${dxH}, ${dyH})`);
 
-      // 眼睛跟随
-      let dxL = mouseX - eyeCenterLeft.x;
-      let dyL = mouseY - eyeCenterLeft.y;
+      // 左眼
+      let dxL = svgX - eyeCenterLeft.x;
+      let dyL = svgY - eyeCenterLeft.y;
       let distL = Math.sqrt(dxL * dxL + dyL * dyL);
       let moveL = Math.min(maxMove, distL / 20);
       if (distL > 0) { dxL = (dxL / distL) * moveL; dyL = (dyL / distL) * moveL; }
 
-      let dxR = mouseX - eyeCenterRight.x;
-      let dyR = mouseY - eyeCenterRight.y;
+      // 右眼
+      let dxR = svgX - eyeCenterRight.x;
+      let dyR = svgY - eyeCenterRight.y;
       let distR = Math.sqrt(dxR * dxR + dyR * dyR);
       let moveR = Math.min(maxMove, distR / 20);
       if (distR > 0) { dxR = (dxR / distR) * moveR; dyR = (dyR / distR) * moveR; }
@@ -742,6 +739,41 @@
       leftHighlight.setAttribute('cy', eyeCenterLeft.y + dyL - 2);
       rightHighlight.setAttribute('cx', eyeCenterRight.x + dxR + 2);
       rightHighlight.setAttribute('cy', eyeCenterRight.y + dyR - 2);
+    }
+
+    // 桌面端：鼠标移动
+    svgSection.addEventListener('mousemove', function(e) {
+      const rect = svgSection.getBoundingClientRect();
+      const svgX = ((e.clientX - rect.left) / rect.width) * 400;
+      const svgY = ((e.clientY - rect.top) / rect.height) * 420;
+      updateGaze(svgX, svgY);
+    });
+
+    // 移动端：手指触摸滑动
+    let touchMoved = false; // 区分"点击"和"滑动"
+    svgSection.addEventListener('touchstart', function(e) {
+      touchMoved = false;
+    }, { passive: true });
+
+    svgSection.addEventListener('touchmove', function(e) {
+      touchMoved = true;
+      // 阻止页面滚动，让手指控制眼睛（仅在 SVG 区域内）
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = svgSection.getBoundingClientRect();
+      const svgX = ((touch.clientX - rect.left) / rect.width) * 400;
+      const svgY = ((touch.clientY - rect.top) / rect.height) * 420;
+      updateGaze(svgX, svgY);
+    }, { passive: false });
+
+    // 移动端：手指离开时，眼睛回到中心
+    svgSection.addEventListener('touchend', function(e) {
+      updateGaze(headCenterX, headCenterY);
+    });
+
+    // 桌面端：鼠标离开 SVG 区域时，眼睛回到中心
+    svgSection.addEventListener('mouseleave', function() {
+      updateGaze(headCenterX, headCenterY);
     });
 
     // ===== 桌面端：显示右侧详情面板 =====
