@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>猩红热互动学习图 - 医学笔记</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -11,6 +11,7 @@
       background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
       min-height: 100vh;
       padding: 20px;
+      -webkit-tap-highlight-color: transparent;
     }
     .container { max-width: 560px; margin: 0 auto; }
     .header { text-align: center; margin-bottom: 20px; }
@@ -23,14 +24,14 @@
       box-shadow: 0 4px 20px rgba(0,0,0,0.08);
       margin-bottom: 20px;
     }
-    
+
     /* ===== 互动区域左右分栏 ===== */
     .interactive-area {
       display: flex;
       gap: 8px;
       align-items: flex-start;
     }
-    
+
     /* 人物SVG - 居中放大 */
     .svg-section {
       flex: 1;
@@ -44,7 +45,7 @@
       height: auto;
       display: block;
     }
-    
+
     /* 引线 */
     .guide-line {
       stroke: #3498db;
@@ -61,11 +62,12 @@
       transition: opacity 0.2s;
     }
     .guide-dot.active { opacity: 1; }
-    
+
     /* ===== 症状圆点 ===== */
     .marker {
       cursor: pointer;
     }
+    /* 移动端触摸目标放大 */
     .marker .marker-circle {
       transition: transform 0.15s, filter 0.15s;
       transform-origin: center;
@@ -80,7 +82,7 @@
     .marker:hover .marker-circle {
       animation: pulse-once 0.35s ease-out;
     }
-    
+
     /* ===== 右侧弹窗 ===== */
     .info-panel {
       flex: 1;
@@ -103,14 +105,14 @@
     .info-panel.active .info-panel-header {
       display: none;
     }
-    
+
     .info-popup {
       display: none;
     }
     .info-panel.active .info-popup { display: block; }
     .info-panel.default-tip { display: block; }
     .info-panel.active .default-tip { display: none; }
-    
+
     .popup-title {
       font-weight: 600;
       font-size: 13px;
@@ -139,7 +141,7 @@
       font-size: 9px;
       font-weight: 500;
     }
-    
+
     /* 默认提示 */
     .default-tip {
       text-align: center;
@@ -154,7 +156,7 @@
       color: #888;
       line-height: 1.4;
     }
-    
+
     /* 提示文字 */
     .hint {
       text-align: center;
@@ -162,7 +164,7 @@
       color: #999;
       margin-top: 12px;
     }
-    
+
     /* 记忆口诀 */
     .memory-card {
       background: #fff8f5;
@@ -182,7 +184,7 @@
       line-height: 1.6;
     }
     .memory-card span { color: #e74c3c; font-weight: 600; }
-    
+
     /* 症状网格 */
     .symptoms-grid {
       display: grid;
@@ -212,6 +214,167 @@
     .symptom-title { font-weight: 600; font-size: 10px; color: #2c3e50; }
     .symptom-desc { font-size: 9px; color: #7f8c8d; line-height: 1.2; }
     .footer { text-align: center; margin-top: 16px; font-size: 11px; color: #95a5a6; }
+
+    /* ===== 移动端底部抽屉弹窗 ===== */
+    .mobile-detail-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      z-index: 998;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .mobile-detail-overlay.visible {
+      opacity: 1;
+    }
+
+    .mobile-detail-drawer {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      max-width: 100vw;
+      background: white;
+      border-radius: 20px 20px 0 0;
+      padding: 0;
+      z-index: 999;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 -4px 24px rgba(0,0,0,0.12);
+      max-height: 45vh;
+      overflow-y: auto;
+    }
+    .mobile-detail-drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-handle {
+      display: flex;
+      justify-content: center;
+      padding: 10px 0 6px;
+      cursor: pointer;
+    }
+    .drawer-handle span {
+      display: block;
+      width: 36px;
+      height: 4px;
+      background: #d1d5db;
+      border-radius: 2px;
+    }
+
+    .drawer-content {
+      padding: 0 20px 24px;
+    }
+    .drawer-title {
+      font-weight: 700;
+      font-size: 18px;
+      color: #2c3e50;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .drawer-title .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .drawer-body {
+      font-size: 14px;
+      color: #555;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+    .drawer-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ===== 响应式：平板（≤600px） ===== */
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+
+      .header h1 { font-size: 22px; }
+      .header p { font-size: 12px; }
+
+      .card { padding: 14px; border-radius: 12px; }
+
+      /* 互动区改为上下布局 */
+      .interactive-area {
+        flex-direction: column;
+        gap: 0;
+      }
+
+      /* SVG 占满宽度 */
+      .svg-section {
+        padding-top: 0;
+        width: 100%;
+      }
+      .svg-section svg {
+        width: 100%;
+        max-width: 360px;
+      }
+
+      /* 隐藏桌面端右侧面板 */
+      .info-panel {
+        display: none !important;
+      }
+
+      /* 引线也隐藏 */
+      .guide-line, .guide-dot { display: none !important; }
+
+      /* 提示文字适配 */
+      .hint { font-size: 12px; margin-top: 8px; }
+
+      /* 症状网格：手机上改 2 列，更容易点击 */
+      .symptoms-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+      .symptom-card {
+        padding: 10px 12px;
+        border-radius: 10px;
+        min-height: 48px;
+        /* 取消 hover 上浮效果，避免 touch 延迟感 */
+      }
+      .symptom-card:active {
+        transform: scale(0.97);
+        transition: transform 0.1s;
+      }
+      .symptom-title { font-size: 12px; }
+      .symptom-desc { font-size: 11px; }
+
+      /* 记忆口诀适配 */
+      .memory-card {
+        padding: 12px 14px;
+        margin-top: 16px;
+      }
+      .memory-card h3 { font-size: 13px; margin-bottom: 8px; }
+      .memory-card p { font-size: 13px; line-height: 1.7; }
+
+      /* 底部抽屉样式 */
+      .mobile-detail-overlay,
+      .mobile-detail-drawer {
+        display: block;
+      }
+    }
+
+    /* ===== 响应式：小屏手机（≤380px） ===== */
+    @media (max-width: 380px) {
+      body { padding: 8px; }
+      .header h1 { font-size: 20px; }
+      .card { padding: 10px; }
+      .svg-section svg { max-width: 300px; }
+    }
   </style>
 </head>
 <body>
@@ -227,23 +390,23 @@
         <div class="svg-section">
           <svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg">
             <title>猩红热互动学习图</title>
-            
+
             <!-- 头部整体（跟随鼠标轻微移动） -->
             <g id="head">
             <!-- 头发 -->
             <path d="M140 85 Q145 45 175 40 Q200 35 225 40 Q255 45 260 85 Q255 65 230 60 Q200 55 170 60 Q145 65 140 85" fill="#E8A84A"/>
             <circle cx="155" cy="60" r="14" fill="#E8A84A"/>
             <circle cx="245" cy="60" r="14" fill="#E8A84A"/>
-            
+
             <!-- 头部 -->
             <ellipse cx="200" cy="115" rx="55" ry="52" fill="#F5D0C5"/>
-            
+
             <!-- 耳朵 -->
             <ellipse cx="143" cy="115" rx="8" ry="13" fill="#F5D0C5"/>
             <ellipse cx="143" cy="115" rx="4" ry="7" fill="#E8B4A8"/>
             <ellipse cx="257" cy="115" rx="8" ry="13" fill="#F5D0C5"/>
             <ellipse cx="257" cy="115" rx="4" ry="7" fill="#E8B4A8"/>
-            
+
             <!-- 眼睛 -->
             <g id="eyes">
               <ellipse cx="178" cy="110" rx="13" ry="14" fill="white"/>
@@ -253,38 +416,38 @@
               <circle id="leftHighlight" cx="180" cy="108" r="2" fill="white" opacity="0.8"/>
               <circle id="rightHighlight" cx="224" cy="108" r="2" fill="white" opacity="0.8"/>
             </g>
-            
+
             <!-- 眉毛 -->
             <path d="M163 92 Q175 88 187 92" stroke="#C4946A" stroke-width="2" fill="none" stroke-linecap="round"/>
             <path d="M213 92 Q225 88 237 92" stroke="#C4946A" stroke-width="2" fill="none" stroke-linecap="round"/>
-            
+
             <!-- 鼻子 -->
             <ellipse cx="200" cy="128" rx="4" ry="3" fill="#E8B4A8"/>
-            
+
             <!-- 嘴巴 -->
             <ellipse cx="200" cy="150" rx="18" ry="13" fill="#E07070"/>
             <ellipse cx="200" cy="150" rx="12" ry="8" fill="#C05050"/>
             <ellipse cx="200" cy="155" rx="8" ry="5" fill="#E88888"/>
-            
+
             <!-- 脸颊红晕 -->
             <ellipse cx="152" cy="130" rx="12" ry="10" fill="#F5A0A0" opacity="0.5"/>
             <ellipse cx="248" cy="130" rx="12" ry="10" fill="#F5A0A0" opacity="0.5"/>
             </g>
-            
+
             <!-- 颈部 -->
             <rect x="188" y="162" width="24" height="18" rx="4" fill="#F5D0C5"/>
-            
+
             <!-- 身体 -->
             <path d="M145 175 Q140 235 145 290 L255 290 Q260 235 255 175 Z" fill="#5DADE2"/>
             <path d="M145 175 L140 192 L162 184 L184 192 L200 184 L216 192 L238 184 L260 192 L255 175 Q200 195 145 175 Z" fill="white"/>
-            
+
             <!-- 皮疹 -->
             <g fill="#E07070" opacity="0.6">
               <circle cx="165" cy="220" r="2"/><circle cx="180" cy="240" r="1.5"/>
               <circle cx="210" cy="225" r="2"/><circle cx="235" cy="245" r="1.5"/>
               <circle cx="175" cy="265" r="2"/><circle cx="225" cy="270" r="1.5"/>
             </g>
-            
+
             <!-- 手臂 -->
             <path d="M143 190 Q120 225 125 270" stroke="#F5D0C5" stroke-width="16" fill="none" stroke-linecap="round"/>
             <path d="M257 190 Q280 225 275 270" stroke="#F5D0C5" stroke-width="16" fill="none" stroke-linecap="round"/>
@@ -294,7 +457,7 @@
               <circle cx="133" cy="240" r="1.5"/><circle cx="267" cy="240" r="1.5"/>
               <circle cx="128" cy="260" r="2"/><circle cx="272" cy="260" r="2"/>
             </g>
-            
+
             <!-- 腿 -->
             <path d="M158 290 Q152 345 162 385" stroke="#F5D0C5" stroke-width="18" fill="none" stroke-linecap="round"/>
             <path d="M242 290 Q248 345 238 385" stroke="#F5D0C5" stroke-width="18" fill="none" stroke-linecap="round"/>
@@ -305,62 +468,70 @@
               <circle cx="160" cy="370" r="1.5"/><circle cx="240" cy="370" r="1.5"/>
               <circle cx="158" cy="395" r="2"/><circle cx="242" cy="395" r="2"/>
             </g>
-            
-            <!-- ========== 8个症状圆点 ========== -->
+
+            <!-- ========== 8个症状圆点（增大触摸区域） ========== -->
             <!-- 1. 发热 - 橙色(头顶) -->
             <g class="marker" data-part="fever">
-              <circle class="marker-circle" cx="200" cy="55" r="7" fill="#D85A30" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="200" cy="55" r="14" fill="transparent" stroke="none"/>
+              <circle cx="200" cy="55" r="7" fill="#D85A30" stroke="white" stroke-width="1.5"/>
               <text x="200" y="58" text-anchor="middle" fill="white" font-size="8" font-weight="bold" pointer-events="none">1</text>
             </g>
             <!-- 2. 咽痛 - 紫色(喉部) -->
             <g class="marker" data-part="sore-throat">
-              <circle class="marker-circle" cx="200" cy="168" r="6" fill="#534AB7" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="200" cy="168" r="14" fill="transparent" stroke="none"/>
+              <circle cx="200" cy="168" r="6" fill="#534AB7" stroke="white" stroke-width="1.5"/>
               <text x="200" y="171" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">2</text>
             </g>
             <!-- 3. 草莓舌 - 绿色(舌头) -->
             <g class="marker" data-part="strawberry-tongue">
-              <circle class="marker-circle" cx="200" cy="148" r="6" fill="#1D9E75" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="200" cy="148" r="14" fill="transparent" stroke="none"/>
+              <circle cx="200" cy="148" r="6" fill="#1D9E75" stroke="white" stroke-width="1.5"/>
               <text x="200" y="151" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">3</text>
             </g>
             <!-- 4. 口周苍白 - 深橙(口周) -->
             <g class="marker" data-part="pallor">
-              <circle class="marker-circle" cx="220" cy="148" r="6" fill="#E88040" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="220" cy="148" r="14" fill="transparent" stroke="none"/>
+              <circle cx="220" cy="148" r="6" fill="#E88040" stroke="white" stroke-width="1.5"/>
               <text x="220" y="151" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">4</text>
             </g>
             <!-- 5. 全身皮疹 - 粉色(躯干) -->
             <g class="marker" data-part="body-rash">
-              <circle class="marker-circle" cx="200" cy="235" r="7" fill="#D4537E" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="200" cy="235" r="14" fill="transparent" stroke="none"/>
+              <circle cx="200" cy="235" r="7" fill="#D4537E" stroke="white" stroke-width="1.5"/>
               <text x="200" y="238" text-anchor="middle" fill="white" font-size="8" font-weight="bold" pointer-events="none">5</text>
             </g>
             <!-- 6. 帕氏线 - 深橙(腋下/手臂褶皱处) -->
             <g class="marker" data-part="pastia">
-              <circle class="marker-circle" cx="128" cy="220" r="6" fill="#E88040" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="128" cy="220" r="14" fill="transparent" stroke="none"/>
+              <circle cx="128" cy="220" r="6" fill="#E88040" stroke="white" stroke-width="1.5"/>
               <text x="128" y="223" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">6</text>
             </g>
             <!-- 7. 瘙痒 - 金色(手臂) -->
             <g class="marker" data-part="itching">
-              <circle class="marker-circle" cx="130" cy="250" r="6" fill="#E8A84A" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="130" cy="250" r="14" fill="transparent" stroke="none"/>
+              <circle cx="130" cy="250" r="6" fill="#E8A84A" stroke="white" stroke-width="1.5"/>
               <text x="130" y="253" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">7</text>
             </g>
             <!-- 8. 脱皮 - 深绿(脚底/手掌) -->
             <g class="marker" data-part="desquamation">
-              <circle class="marker-circle" cx="165" cy="400" r="6" fill="#1D9E75" stroke="white" stroke-width="1.5"/>
+              <circle class="marker-circle" cx="165" cy="400" r="14" fill="transparent" stroke="none"/>
+              <circle cx="165" cy="400" r="6" fill="#1D9E75" stroke="white" stroke-width="1.5"/>
               <text x="165" y="403" text-anchor="middle" fill="white" font-size="7" font-weight="bold" pointer-events="none">8</text>
             </g>
-            
-            <!-- 引线（从圆点到右侧） -->
+
+            <!-- 引线（从圆点到右侧） - 桌面端使用 -->
             <path id="guideLine" class="guide-line" d="M0,0 L0,0"/>
             <circle id="guideDot" class="guide-dot" r="6"/>
           </svg>
         </div>
-        
-        <!-- 右侧：信息面板 -->
+
+        <!-- 右侧：信息面板（桌面端） -->
         <div class="info-panel default-tip" id="infoPanel">
           <div class="default-tip">
             <div class="tip-icon">👆</div>
             <p>点击左侧人物身上的<br/>彩色数字圆点<br/>查看症状详情</p>
           </div>
-          
+
           <!-- 详情弹窗 -->
           <div class="info-popup" id="infoPopup">
             <div class="popup-title">
@@ -372,14 +543,14 @@
           </div>
         </div>
       </div>
-      
-      <p class="hint">点击图中彩色数字圆点查看详情</p>
+
+      <p class="hint" id="hintText">点击图中彩色数字圆点查看详情</p>
 
       <!-- 记忆口诀 -->
       <div class="memory-card">
         <h3>记忆口诀</h3>
         <p>
-          猩红热 = <span>发热</span> + <span>咽痛</span> + <span>草莓舌</span> + 
+          猩红热 = <span>发热</span> + <span>咽痛</span> + <span>草莓舌</span> +
           <span>皮疹</span>（帕氏线）+ 疹退后<span>片状脱皮</span>
         </p>
       </div>
@@ -423,6 +594,22 @@
 
     <div class="footer">
       <p>学习笔记无任何医疗建议</p>
+    </div>
+  </div>
+
+  <!-- 移动端底部抽屉弹窗 -->
+  <div class="mobile-detail-overlay" id="mobileOverlay"></div>
+  <div class="mobile-detail-drawer" id="mobileDrawer">
+    <div class="drawer-handle" id="drawerHandle">
+      <span></span>
+    </div>
+    <div class="drawer-content">
+      <div class="drawer-title">
+        <span class="dot" id="drawer-dot" style="background:#999"></span>
+        <span id="drawer-title-text">症状名称</span>
+      </div>
+      <div class="drawer-body" id="drawer-body">症状详情内容...</div>
+      <span class="drawer-tag" id="drawer-tag" style="background:#eee;color:#666;">标签</span>
     </div>
   </div>
 
@@ -479,6 +666,11 @@
       }
     };
 
+    // ===== 判断是否移动端 =====
+    function isMobile() {
+      return window.innerWidth <= 600;
+    }
+
     // ===== 元素引用 =====
     const svgSection = document.querySelector('.svg-section svg');
     const infoPanel = document.getElementById('infoPanel');
@@ -493,24 +685,34 @@
     const rightPupil = document.getElementById('rightPupil');
     const leftHighlight = document.getElementById('leftHighlight');
     const rightHighlight = document.getElementById('rightHighlight');
-    
+
+    // 移动端抽屉元素
+    const mobileOverlay = document.getElementById('mobileOverlay');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    const drawerDot = document.getElementById('drawer-dot');
+    const drawerTitleText = document.getElementById('drawer-title-text');
+    const drawerBody = document.getElementById('drawer-body');
+    const drawerTag = document.getElementById('drawer-tag');
+    const drawerHandle = document.getElementById('drawerHandle');
+
     const eyeCenterLeft = { x: 178, y: 110 };
     const eyeCenterRight = { x: 222, y: 110 };
     const maxMove = 4;
-    
+
     let currentPart = null;
 
-    // ===== 眼睛和头部跟随鼠标 =====
+    // ===== 眼睛和头部跟随鼠标（桌面端） =====
     const head = document.getElementById('head');
     const headCenterX = 200;
     const headCenterY = 115;
-    const headMaxMove = 2; // 头部移动幅度（像素）
-    
+    const headMaxMove = 2;
+
     svgSection.addEventListener('mousemove', function(e) {
+      if (isMobile()) return; // 移动端不跟踪鼠标
       const rect = svgSection.getBoundingClientRect();
       const mouseX = ((e.clientX - rect.left) / rect.width) * 400;
       const mouseY = ((e.clientY - rect.top) / rect.height) * 420;
-      
+
       // 头部轻微跟随
       let dxH = mouseX - headCenterX;
       let dyH = mouseY - headCenterY;
@@ -518,20 +720,20 @@
       let moveH = Math.min(headMaxMove, distH / 50);
       if (distH > 0) { dxH = (dxH / distH) * moveH; dyH = (dyH / distH) * moveH; }
       head.setAttribute('transform', `translate(${dxH}, ${dyH})`);
-      
-      // 眼睛跟随（在头部移动基础上）
+
+      // 眼睛跟随
       let dxL = mouseX - eyeCenterLeft.x;
       let dyL = mouseY - eyeCenterLeft.y;
       let distL = Math.sqrt(dxL * dxL + dyL * dyL);
       let moveL = Math.min(maxMove, distL / 20);
       if (distL > 0) { dxL = (dxL / distL) * moveL; dyL = (dyL / distL) * moveL; }
-      
+
       let dxR = mouseX - eyeCenterRight.x;
       let dyR = mouseY - eyeCenterRight.y;
       let distR = Math.sqrt(dxR * dxR + dyR * dyR);
       let moveR = Math.min(maxMove, distR / 20);
       if (distR > 0) { dxR = (dxR / distR) * moveR; dyR = (dyR / distR) * moveR; }
-      
+
       leftPupil.setAttribute('cx', eyeCenterLeft.x + dxL);
       leftPupil.setAttribute('cy', eyeCenterLeft.y + dyL);
       rightPupil.setAttribute('cx', eyeCenterRight.x + dxR);
@@ -542,52 +744,106 @@
       rightHighlight.setAttribute('cy', eyeCenterRight.y + dyR - 2);
     });
 
-    // ===== 显示详情 =====
+    // ===== 桌面端：显示右侧详情面板 =====
     function showPopup(part, markerX, markerY) {
+      if (isMobile()) return; // 移动端用抽屉
       const data = symptomData[part];
       if (!data) return;
-      
+
       currentPart = part;
-      
-      // 更新内容
+
       popupDot.style.background = data.color;
       popupTitleText.textContent = data.title;
       popupContent.textContent = data.content;
       popupTag.textContent = data.tag;
       popupTag.style.background = data.tagBg;
       popupTag.style.color = data.tagColor;
-      
-      // 更新卡片高亮
+
       document.querySelectorAll('.symptom-card').forEach(c => c.classList.remove('active'));
-      document.querySelector(`.symptom-card[data-part="${part}"]`).classList.add('active');
-      
-      // 切换面板状态
+      const activeCard = document.querySelector(`.symptom-card[data-part="${part}"]`);
+      if (activeCard) activeCard.classList.add('active');
+
       infoPanel.classList.remove('default-tip');
       infoPanel.classList.add('active');
-      
-      // 画引线：从圆点水平延伸到右侧（缩短）
+
       const lineEndX = 330;
-      guideLine.setAttribute('data-start-x', markerX);
-      guideLine.setAttribute('data-start-y', markerY);
-      guideLine.setAttribute('data-base-y', markerY);
       const linePath = `M${markerX},${markerY} L${lineEndX},${markerY}`;
       guideLine.setAttribute('d', linePath);
       guideLine.classList.add('active');
       guideDot.setAttribute('cx', markerX);
       guideDot.setAttribute('cy', markerY);
       guideDot.classList.add('active');
-      
-      // 调整注释框垂直位置，使其与圆点对齐
+
       infoPanel.style.marginTop = `${Math.max(0, markerY - 60)}px`;
     }
-    
+
     function hidePopup() {
       infoPanel.classList.remove('active');
       infoPanel.classList.add('default-tip');
       guideLine.classList.remove('active');
       guideDot.classList.remove('active');
-      document.querySelectorAll('.symptom-card').forEach(c => c.classList.remove('active'));
+      if (!isMobile()) {
+        document.querySelectorAll('.symptom-card').forEach(c => c.classList.remove('active'));
+      }
       currentPart = null;
+    }
+
+    // ===== 移动端：底部抽屉弹窗 =====
+    function openMobileDrawer(part) {
+      const data = symptomData[part];
+      if (!data) return;
+
+      currentPart = part;
+
+      drawerDot.style.background = data.color;
+      drawerTitleText.textContent = data.title;
+      drawerBody.textContent = data.content;
+      drawerTag.textContent = data.tag;
+      drawerTag.style.background = data.tagBg;
+      drawerTag.style.color = data.tagColor;
+
+      // 高亮对应卡片
+      document.querySelectorAll('.symptom-card').forEach(c => c.classList.remove('active'));
+      const activeCard = document.querySelector(`.symptom-card[data-part="${part}"]`);
+      if (activeCard) activeCard.classList.add('active');
+
+      // 显示遮罩和抽屉
+      mobileOverlay.style.display = 'block';
+      mobileDrawer.style.display = 'block';
+
+      // 触发动画（需要先强制回流）
+      void mobileOverlay.offsetHeight;
+      void mobileDrawer.offsetHeight;
+      mobileOverlay.classList.add('visible');
+      mobileDrawer.classList.add('open');
+
+      // 滚动到顶部
+      mobileDrawer.scrollTop = 0;
+    }
+
+    function closeMobileDrawer() {
+      mobileOverlay.classList.remove('visible');
+      mobileDrawer.classList.remove('open');
+
+      setTimeout(() => {
+        mobileOverlay.style.display = 'none';
+        mobileDrawer.style.display = 'none';
+        document.querySelectorAll('.symptom-card').forEach(c => c.classList.remove('active'));
+        currentPart = null;
+      }, 300);
+    }
+
+    // 抽屉遮罩点击关闭
+    mobileOverlay.addEventListener('click', closeMobileDrawer);
+    drawerHandle.addEventListener('click', closeMobileDrawer);
+
+    // ===== 统一入口：显示详情 =====
+    function showDetail(part, markerX, markerY) {
+      if (isMobile()) {
+        openMobileDrawer(part);
+      } else {
+        showPopup(part, markerX, markerY);
+      }
     }
 
     // ===== 圆点点击 =====
@@ -595,14 +851,14 @@
       marker.addEventListener('click', function(e) {
         e.stopPropagation();
         const part = this.getAttribute('data-part');
-        const circle = this.querySelector('circle');
+        const circle = this.querySelector('circle:not(.marker-circle)');
         const cx = parseFloat(circle.getAttribute('cx'));
         const cy = parseFloat(circle.getAttribute('cy'));
-        showPopup(part, cx, cy);
+        showDetail(part, cx, cy);
       });
     });
 
-    // 点击空白处隐藏
+    // 点击空白处隐藏（桌面端）
     svgSection.addEventListener('click', function(e) {
       if (!e.target.closest('.marker')) {
         hidePopup();
@@ -615,10 +871,28 @@
         const part = this.getAttribute('data-part');
         const marker = document.querySelector(`.marker[data-part="${part}"]`);
         if (marker) {
-          const circle = marker.querySelector('circle');
-          showPopup(part, parseFloat(circle.getAttribute('cx')), parseFloat(circle.getAttribute('cy')));
+          const circle = marker.querySelector('circle:not(.marker-circle)');
+          showDetail(part, parseFloat(circle.getAttribute('cx')), parseFloat(circle.getAttribute('cy')));
         }
       });
+    });
+
+    // ===== 响应式监听：窗口大小变化时清理状态 =====
+    let resizeTimer;
+    window.addEventListener('resize', function() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        // 切换到桌面端时关闭抽屉
+        if (!isMobile()) {
+          mobileOverlay.classList.remove('visible');
+          mobileDrawer.classList.remove('open');
+          mobileOverlay.style.display = 'none';
+          mobileDrawer.style.display = 'none';
+        } else {
+          // 切换到移动端时关闭桌面面板
+          hidePopup();
+        }
+      }, 150);
     });
   </script>
 </body>
